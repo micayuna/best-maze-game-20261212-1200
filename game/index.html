@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labirin Harta Karun — Treasure Maze</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="title-block">
+      <h1>🏆 LABIRIN HARTA KARUN</h1>
+      <p id="level-name">Level 1 · Gerbang Pasir</p>
+    </div>
+    <div id="hud-strip">
+      <div class="hud-chip gold"><span class="hud-label">⏱ TIME</span><span id="hud-time">00:00</span></div>
+      <div class="hud-chip"><span class="hud-label">👣 STEPS</span><span id="hud-steps">0</span></div>
+      <div class="hud-chip"><span class="hud-label">🔁 RUN</span><span id="hud-runs">1</span></div>
+      <div class="hud-chip gold"><span class="hud-label">🪙 COINS</span><span id="hud-coins">0</span></div>
+      <div class="hud-chip gem"><span class="hud-label">💎 GEMS</span><span id="hud-gems">0</span></div>
+      <div class="hud-chip"><span class="hud-label">⭐ SCORE</span><span id="hud-score">0</span></div>
+      <div class="hud-chip hearts"><span class="hud-label">❤️ LIVES</span><span id="hud-lives">♥♥♥</span></div>
+      <div class="hud-chip key-chip"><span class="hud-label">🗝 KEY</span><span id="hud-key">—</span></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="board-wrap">
+      <canvas id="board" width="872" height="604"></canvas>
+      <div id="banner"></div>
+      <div id="overlay" class="hidden"></div>
+    </section>
+
+    <aside id="side-panel">
+      <div class="panel-card" id="minimap-card">
+        <div class="panel-head"><span>🗺️ TREASURE MAP</span><span id="map-percent">0% explored</span></div>
+        <canvas id="minimap" width="300" height="172"></canvas>
+        <div id="map-bar"><div id="map-bar-fill"></div></div>
+      </div>
+
+      <div class="panel-card" id="quest-card">
+        <div class="panel-head"><span>🎯 QUEST</span><span id="par-info">par —</span></div>
+        <p id="quest-text">Reach the golden exit door!</p>
+        <div id="power-row">
+          <span class="power-slot" id="power-boots">👟 Boots</span>
+          <span class="power-slot" id="power-torch">🔦 Torch</span>
+          <span class="power-slot" id="power-compass">🧭 Compass</span>
+          <span class="power-slot" id="power-shield">🛡️ Shield</span>
+        </div>
+      </div>
+
+      <div class="panel-card" id="legend-card">
+        <div class="panel-head"><span>📜 LEGEND</span></div>
+        <div id="legend-grid">
+          <span>🧭 You, explorer</span><span>🚪 Golden exit</span>
+          <span>🗝️ Gold key</span><span>🪙 Coin +25</span>
+          <span>💎 Gem +150</span><span>🧰 Chest +400</span>
+          <span>💂 Red guard</span><span>🌵 Spike trap</span>
+          <span>🌀 Portal pair</span><span>👟🔦🧭🛡️ Power-ups</span>
+        </div>
+      </div>
+
+      <div class="panel-card" id="controls-card">
+        <div id="button-row">
+          <button id="btn-levels" type="button">🗺 Levels</button>
+          <button id="btn-pause" type="button">⏸ Pause</button>
+          <button id="btn-restart" type="button">↻ Restart</button>
+          <button id="btn-mute" type="button">🔊 Sound</button>
+        </div>
+        <p id="controls-help">Move: <b>WASD / Arrow keys</b> or <b>click a tile</b> to auto-walk. Guards chase when close — wrong turns cost coins &amp; time!</p>
+      </div>
+    </aside>
+  </main>
+</div>
+<script type="module" src="src/main-game.js"></script>
+</body>
+</html>
