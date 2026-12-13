@@ -42,6 +42,7 @@
       <div class="panel-card" id="quest-card">
         <div class="panel-head"><span>🎯 QUEST</span><span id="par-info">par —</span></div>
         <p id="quest-text">Reach the golden exit door!</p>
+        <div id="objective-row"></div>
         <div id="power-row">
           <span class="power-slot" id="power-boots">👟 Boots</span>
           <span class="power-slot" id="power-torch">🔦 Torch</span>
@@ -57,7 +58,8 @@
           <span>🗝️ Gold key</span><span>🪙 Coin +25</span>
           <span>💎 Gem +150</span><span>🧰 Chest +400</span>
           <span>💂 Red guard</span><span>🌵 Spike trap</span>
-          <span>🌀 Portal pair</span><span>👟🔦🧭🛡️ Power-ups</span>
+          <span>🌀 Portal pair</span><span>🏮 Flare = F key</span>
+          <span>👟🔦🧭🛡️ Power-ups</span><span>⭐ Stunned guard</span>
         </div>
       </div>
 
@@ -66,9 +68,10 @@
           <button id="btn-levels" type="button">🗺 Levels</button>
           <button id="btn-pause" type="button">⏸ Pause</button>
           <button id="btn-restart" type="button">↻ Restart</button>
+          <button id="btn-flare" type="button">🏮 Flare</button>
           <button id="btn-mute" type="button">🔊 Sound</button>
         </div>
-        <p id="controls-help">Move: <b>WASD / Arrow keys</b> or <b>click a tile</b> to auto-walk. Guards chase when close — wrong turns cost coins &amp; time!</p>
+        <p id="controls-help">Move: <b>WASD / arrows</b> or <b>click a tile</b>. <b>F</b> = lantern flare (reveal + stun guards).</p>
       </div>
     </aside>
   </main>

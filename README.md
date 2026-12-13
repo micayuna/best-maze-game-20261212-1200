@@ -22,7 +22,10 @@ marked, and from level 2 on it stays **locked until you find the gold key**.
 - **Score:** finish bonus + map-filled bonus + under-par bonus + lives bonus,
   with a 1–3 star award per level. Timer, steps, run count and par are always
   on the HUD.
-- **Controls:** Pause (Space/P), Restart (R), Mute (M), level select campaign map.
+- **Lantern flare (F):** burst of light that reveals the map around you and
+  **stuns nearby guards** — 3 charges per level, torch power-ups refill it.
+- **Objective tracker:** live checklist for key, coins, gems, map % and flare.
+- **Controls:** Pause (Space/P), Restart (R), Mute (M), Flare (F), level select.
 
 ## Features
 
@@ -33,6 +36,14 @@ marked, and from level 2 on it stays **locked until you find the gold key**.
 - Locked golden exit + key quest from level 2, spike traps, portal pairs, 4 power-ups
 - Run timer, step counter, run counter, par steps/time, star ratings, win & campaign screens
 - Procedural WebAudio sound effects + light background music (starts on first interaction, mutable)
+- **Painted jungle-temple world, drawn entirely from code:** dusk sky with a
+  cratered moon and stars, stepped-pyramid temple silhouettes with lit shrine
+  doorways, palm canopy, hanging vines, drifting mist and fireflies behind the
+  board; mossy brick walls with gold cap lines, burning wall torches with
+  animated flames and sparks, carved stone-slab floors (bevels, cracks, moss,
+  rune rings, pebbles), vine clusters with jungle flowers, treasure piles, and
+  dense tree canopy hiding every unexplored corridor
+- Lantern flare with stun, objective tracker, explorer carrying a lit lantern
 - Fully offline static canvas game — no network, no external assets
 
 ## Run it

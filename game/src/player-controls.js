@@ -23,6 +23,7 @@ export function attachKeyboardControls(handlers) {
     }
     if (event.code === 'KeyR') { handlers.onRestart(); return; }
     if (event.code === 'KeyM') { handlers.onMuteToggle(); return; }
+    if (event.code === 'KeyF') { handlers.onFlare(); return; }
     const dir = directionForKey(event.code);
     if (dir) {
       event.preventDefault();

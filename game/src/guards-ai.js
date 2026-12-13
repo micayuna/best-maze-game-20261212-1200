@@ -23,6 +23,7 @@ export function spawnGuards(maze, count) {
       fromX: cell.x, fromY: cell.y,
       moveStartedAt: 0,
       chasing: false,
+      stunnedUntil: 0,
       lastX: -1, lastY: -1,
     });
   }

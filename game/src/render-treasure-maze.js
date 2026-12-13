@@ -4,9 +4,14 @@
 
 import { isExplored } from './minimap-fog.js';
 import { guardPixelPosition } from './guards-ai.js';
+import {
+  drawBrickWallSegment, drawFogWisps, drawJungleTempleBackdrop,
+  drawStoneSlabDetail, drawTorch, drawTreasurePile, drawVineCluster,
+} from './background-scene.js';
 
 export function boardGeometryFor(canvas, maze) {
-  const tile = Math.min(canvas.width / maze.cols, canvas.height / maze.rows);
+  // 0.93 leaves a painted jungle-temple border visible around the maze
+  const tile = Math.min(canvas.width / maze.cols, canvas.height / maze.rows) * 0.885;
   return {
     tile,
     offsetX: (canvas.width - tile * maze.cols) / 2,
@@ -27,21 +32,41 @@ function drawFloorTiles(ctx, state, geo) {
     if (explored) {
       ctx.fillStyle = (cell.x + cell.y) % 2 === 0 ? config.floorA : config.floorB;
     } else {
-      ctx.fillStyle = (cell.x + cell.y) % 2 === 0 ? '#7fb3b0' : '#6ea3a8';
+      ctx.fillStyle = (cell.x + cell.y) % 2 === 0 ? '#1d6a5a' : '#17594d';
     }
     ctx.fillRect(sx, sy, geo.tile + 0.5, geo.tile + 0.5);
-    // carpet dots + pebble sparkle keep every tile busy, never empty
-    ctx.fillStyle = explored ? 'rgba(180,83,0,0.20)' : 'rgba(10,60,80,0.25)';
-    const dotR = Math.max(1.2, geo.tile * 0.045);
-    ctx.beginPath();
-    ctx.arc(sx + geo.tile * 0.24, sy + geo.tile * 0.26, dotR, 0, Math.PI * 2);
-    ctx.arc(sx + geo.tile * 0.76, sy + geo.tile * 0.74, dotR, 0, Math.PI * 2);
-    ctx.fill();
-    if ((cell.x * 7 + cell.y * 13) % 11 === 0) {
-      ctx.fillStyle = explored ? 'rgba(229,57,53,0.55)' : 'rgba(38,80,90,0.6)';
+    if (explored) {
+      // carved stone slab: bevel, cracks, moss, runes, pebbles
+      drawStoneSlabDetail(ctx, sx, sy, geo.tile, cell.x, cell.y);
+    } else {
+      // unexplored = dense jungle canopy hiding the corridors: layered
+      // tree crowns, trunks and hanging vines, never a flat colour
+      const seed = cell.x * 131 + cell.y * 57;
+      for (let i = 0; i < 4; i += 1) {
+        const hx = ((seed * (i + 3) * 37) % 70) / 100 + 0.15;
+        const hy = ((seed * (i + 5) * 53) % 66) / 100 + 0.17;
+        const r = geo.tile * (0.2 + ((seed >> (i * 3)) % 10) / 55);
+        ctx.fillStyle = i % 2 ? '#14532d' : '#166534';
+        ctx.beginPath();
+        ctx.arc(sx + geo.tile * hx, sy + geo.tile * hy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(74,222,128,0.5)';
+        ctx.beginPath();
+        ctx.arc(sx + geo.tile * hx - r * 0.3, sy + geo.tile * hy - r * 0.35, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(62,39,35,0.8)';
+      ctx.lineWidth = Math.max(2, geo.tile * 0.06);
       ctx.beginPath();
-      ctx.arc(sx + geo.tile * 0.5, sy + geo.tile * 0.5, geo.tile * 0.09, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(sx + geo.tile * 0.5, sy + geo.tile);
+      ctx.lineTo(sx + geo.tile * 0.46, sy + geo.tile * 0.55);
+      ctx.stroke();
+      if ((cell.x + cell.y * 3) % 7 === 0) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(sx + geo.tile * 0.72, sy + geo.tile * 0.3, geo.tile * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   // footprint trail of where the explorer has walked
@@ -55,42 +80,40 @@ function drawFloorTiles(ctx, state, geo) {
   }
 }
 
-function drawWallsWithGoldTrim(ctx, state, geo) {
+function drawWallsWithGoldTrim(ctx, state, geo, now) {
   const { maze, fog, config } = state;
-  const wallWidth = Math.max(4, geo.tile * 0.24);
+  const thickness = Math.max(7, geo.tile * 0.3);
+  // shadow pass under the brickwork
+  ctx.strokeStyle = 'rgba(40,20,0,0.35)';
+  ctx.lineWidth = thickness + 4;
   ctx.lineCap = 'round';
-  for (const pass of [0, 1]) {
-    for (const cell of maze.cells) {
-      const explored = isExplored(fog, maze, cell.x, cell.y);
-      const sx = geo.offsetX + cell.x * geo.tile;
-      const sy = geo.offsetY + cell.y * geo.tile;
-      const segments = [];
-      if (cell.walls.N) segments.push([sx, sy, sx + geo.tile, sy]);
-      if (cell.walls.S) segments.push([sx, sy + geo.tile, sx + geo.tile, sy + geo.tile]);
-      if (cell.walls.W) segments.push([sx, sy, sx, sy + geo.tile]);
-      if (cell.walls.E) segments.push([sx + geo.tile, sy, sx + geo.tile, sy + geo.tile]);
-      for (const [x1, y1, x2, y2] of segments) {
-        if (pass === 0) {
-          ctx.strokeStyle = explored ? config.wallDark : '#33565e';
-          ctx.lineWidth = wallWidth + 3;
-        } else {
-          ctx.strokeStyle = explored ? config.wall : '#4d7a80';
-          ctx.lineWidth = wallWidth;
-        }
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-        if (pass === 1 && explored) {
-          ctx.strokeStyle = 'rgba(255,210,63,0.85)';
-          ctx.lineWidth = Math.max(1.2, geo.tile * 0.045);
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        }
-      }
-    }
+  for (const cell of maze.cells) {
+    const sx = geo.offsetX + cell.x * geo.tile;
+    const sy = geo.offsetY + cell.y * geo.tile;
+    ctx.beginPath();
+    if (cell.walls.N) { ctx.moveTo(sx, sy + 3); ctx.lineTo(sx + geo.tile, sy + 3); }
+    if (cell.walls.W) { ctx.moveTo(sx + 3, sy); ctx.lineTo(sx + 3, sy + geo.tile); }
+    ctx.stroke();
+  }
+  // mossy brick courses with gold cap lines (N/W per cell + far edges)
+  for (const cell of maze.cells) {
+    const explored = isExplored(fog, maze, cell.x, cell.y);
+    const sx = geo.offsetX + cell.x * geo.tile;
+    const sy = geo.offsetY + cell.y * geo.tile;
+    const seed = cell.x * 131 + cell.y * 17;
+    if (cell.walls.N) drawBrickWallSegment(ctx, sx, sy, sx + geo.tile, sy, thickness, config.wall, config.wallDark, explored, seed);
+    if (cell.walls.W) drawBrickWallSegment(ctx, sx, sy, sx, sy + geo.tile, thickness, config.wall, config.wallDark, explored, seed + 7);
+    if (cell.y === maze.rows - 1 && cell.walls.S) drawBrickWallSegment(ctx, sx, sy + geo.tile, sx + geo.tile, sy + geo.tile, thickness, config.wall, config.wallDark, explored, seed + 13);
+    if (cell.x === maze.cols - 1 && cell.walls.E) drawBrickWallSegment(ctx, sx + geo.tile, sy, sx + geo.tile, sy + geo.tile, thickness, config.wall, config.wallDark, explored, seed + 19);
+  }
+  // burning torches + hanging vines dress the explored junctions
+  for (const cell of maze.cells) {
+    if (!isExplored(fog, maze, cell.x, cell.y)) continue;
+    const jx = geo.offsetX + cell.x * geo.tile;
+    const jy = geo.offsetY + cell.y * geo.tile;
+    const key = (cell.x * 7 + cell.y * 11) % 13;
+    if (key === 0 && (cell.walls.N || cell.walls.W)) drawTorch(ctx, jx, jy, geo.tile, now, cell.x + cell.y);
+    else if (key === 5) drawVineCluster(ctx, jx, jy, geo.tile, cell.x * 31 + cell.y);
   }
 }
 
@@ -359,6 +382,27 @@ function drawExplorer(ctx, cx, cy, tile, facing, now, shieldUp, invulnerable) {
   ctx.stroke();
   ctx.fillStyle = '#e53935';
   ctx.fillRect(cx - tile * 0.24, cy - tile * 0.38 + bob, tile * 0.48, tile * 0.08);
+  // lit lantern in the explorer's hand
+  const lx = cx + tile * 0.44;
+  const ly = cy + tile * 0.3 + bob;
+  ctx.strokeStyle = '#5d4037';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx + tile * 0.26, cy + tile * 0.18 + bob);
+  ctx.lineTo(lx, ly - tile * 0.2);
+  ctx.stroke();
+  ctx.fillStyle = '#37474f';
+  ctx.beginPath();
+  ctx.roundRect(lx - tile * 0.13, ly - tile * 0.2, tile * 0.26, tile * 0.34, 3);
+  ctx.fill();
+  ctx.fillStyle = '#ffe082';
+  ctx.beginPath();
+  ctx.roundRect(lx - tile * 0.085, ly - tile * 0.13, tile * 0.17, tile * 0.2, 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff8e1';
+  ctx.beginPath();
+  ctx.arc(lx, ly - tile * 0.03, tile * 0.045, 0, Math.PI * 2);
+  ctx.fill();
   if (shieldUp) {
     ctx.strokeStyle = 'rgba(0,229,255,0.9)';
     ctx.lineWidth = 3;
@@ -369,7 +413,7 @@ function drawExplorer(ctx, cx, cy, tile, facing, now, shieldUp, invulnerable) {
   ctx.globalAlpha = 1;
 }
 
-function drawGuard(ctx, cx, cy, tile, chasing, now) {
+function drawGuard(ctx, cx, cy, tile, chasing, now, stunned = false) {
   const bob = Math.sin(now / 170 + cx) * tile * 0.03;
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath();
@@ -428,7 +472,14 @@ function drawGuard(ctx, cx, cy, tile, chasing, now) {
   ctx.fill();
   ctx.fillStyle = '#ffd23f';
   ctx.fillRect(cx - tile * 0.27, cy - tile * 0.36 + bob, tile * 0.54, tile * 0.06);
-  if (chasing) {
+  if (stunned) {
+    ctx.font = `${Math.max(13, tile * 0.5)}px "Segoe UI Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 3; i += 1) {
+      const a = now / 320 + (i / 3) * Math.PI * 2;
+      ctx.fillText('⭐', cx + Math.cos(a) * tile * 0.42, cy - tile * 0.62 + Math.sin(a) * tile * 0.12);
+    }
+  } else if (chasing) {
     ctx.font = `bold ${Math.max(14, tile * 0.55)}px Trebuchet MS, sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 4;
@@ -478,32 +529,56 @@ function drawCompassArrow(ctx, state, geo, now) {
 export function drawTreasureBoard(ctx, state, now) {
   const geo = boardGeometryFor(ctx.canvas, state.maze);
   state.boardGeometry = geo;
-  // patterned sand margin so any letterbox space still looks like treasure ground
-  ctx.fillStyle = '#f7d774';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.fillStyle = 'rgba(180,83,0,0.35)';
-  for (let y = 10; y < ctx.canvas.height; y += 26) {
-    for (let x = (y % 52 === 10 ? 12 : 25); x < ctx.canvas.width; x += 26) {
-      ctx.beginPath();
-      ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  // painted jungle-temple world behind the maze: dusk sky, moon, temple
+  // silhouettes, palm canopy, vines, mist and fireflies — never flat colour
+  drawJungleTempleBackdrop(ctx, now, state.levelIndex);
+  // stone plinth the maze sits on
+  ctx.fillStyle = 'rgba(38,50,56,0.92)';
+  ctx.strokeStyle = '#ffd23f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(geo.offsetX - 10, geo.offsetY - 10, geo.tile * state.maze.cols + 20, geo.tile * state.maze.rows + 20, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,210,63,0.35)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(geo.offsetX - 5, geo.offsetY - 5, geo.tile * state.maze.cols + 10, geo.tile * state.maze.rows + 10, 10);
+  ctx.stroke();
   drawFloorTiles(ctx, state, geo);
   drawClickPathPreview(ctx, state, geo);
   drawItemsAndPortals(ctx, state, geo, now);
-  drawWallsWithGoldTrim(ctx, state, geo);
+  drawWallsWithGoldTrim(ctx, state, geo, now);
   drawStartFlag(ctx, state, geo);
   drawGoldenExitDoor(ctx, state, geo, now);
   for (const guard of state.guards) {
     const pos = guardPixelPosition(guard, now);
     const { cx, cy } = tileCenter(geo, pos.px, pos.py);
-    drawGuard(ctx, cx, cy, geo.tile, guard.chasing, now);
+    drawGuard(ctx, cx, cy, geo.tile, guard.chasing, now, guard.stunnedUntil > now);
   }
   const playerCentre = tileCenter(geo, state.player.px, state.player.py);
   drawExplorer(ctx, playerCentre.cx, playerCentre.cy, geo.tile, state.facing, now,
     state.shieldUp, state.invulnerableUntil > now);
   drawCompassArrow(ctx, state, geo, now);
+  // treasure piles in the plinth corners + drifting fog over the board
+  drawTreasurePile(ctx, geo.offsetX - 2, geo.offsetY + geo.tile * state.maze.rows + 6, geo.tile, now);
+  drawTreasurePile(ctx, geo.offsetX + geo.tile * state.maze.cols + 2, geo.offsetY - 4, geo.tile, now + 400);
+  drawFogWisps(ctx, ctx.canvas.width, ctx.canvas.height, now);
+  // lantern glow travelling with the explorer
+  const lanternR = geo.tile * (state.flareUntil > now ? 4.6 : 2.1);
+  const lantern = ctx.createRadialGradient(playerCentre.cx, playerCentre.cy, 4, playerCentre.cx, playerCentre.cy, lanternR);
+  lantern.addColorStop(0, 'rgba(255,213,110,0.34)');
+  lantern.addColorStop(1, 'rgba(255,160,40,0)');
+  ctx.fillStyle = lantern;
+  ctx.fillRect(playerCentre.cx - lanternR, playerCentre.cy - lanternR, lanternR * 2, lanternR * 2);
+  if (state.flareUntil > now) {
+    const t = 1 - (state.flareUntil - now) / 900;
+    ctx.strokeStyle = `rgba(255,224,130,${0.85 * (1 - t)})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(playerCentre.cx, playerCentre.cy, geo.tile * (0.6 + t * 4.4), 0, Math.PI * 2);
+    ctx.stroke();
+  }
   if (state.paused) {
     ctx.fillStyle = 'rgba(18,20,80,0.45)';
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);

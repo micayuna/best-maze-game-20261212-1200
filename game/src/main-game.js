@@ -85,6 +85,9 @@ const state = {
   powerUntil: { boots: 0, torch: 0, compass: 0, shield: 0 },
   invulnerableUntil: 0,
   portalCooldown: false,
+  flareCharges: 3,
+  flareUntil: 0,
+  objectiveHtml: '',
   par: { parSteps: 0, parSeconds: 0 },
   mapPercent: 0,
   questText: '',
@@ -118,6 +121,42 @@ function refreshQuestText() {
     state.questText = '🗝️ Key in hand! Reach the golden EXIT door — grab gems on the way for bonus score.';
   } else {
     state.questText = '🚪 Reach the golden EXIT door! Collect coins & gems, dodge guards and spikes.';
+  }
+}
+
+function fireLanternFlare() {
+  if (state.overlayOpen || state.paused || state.flareCharges <= 0) {
+    if (state.flareCharges <= 0) showBanner('🏮 Lantern flare empty — find a torch power-up!');
+    return;
+  }
+  state.flareCharges -= 1;
+  state.flareUntil = state.nowMs + 900;
+  state.timerRunning = true;
+  revealAround(state.fog, state.maze, state.player.x, state.player.y, 5);
+  state.mapPercent = exploredPercent(state.fog);
+  let stunned = 0;
+  for (const guard of state.guards) {
+    const dist = Math.abs(guard.x - state.player.x) + Math.abs(guard.y - state.player.y);
+    if (dist <= 5) { guard.stunnedUntil = state.nowMs + 3200; guard.chasing = false; stunned += 1; }
+  }
+  sound.playPowerup();
+  showBanner(stunned > 0 ? `🏮 Flare! ${stunned} guard${stunned > 1 ? 's' : ''} stunned ⭐` : '🏮 Lantern flare — map revealed!');
+}
+
+function refreshObjectiveTracker() {
+  const totalCoins = state.items.filter((i) => i.kind === 'coin').length;
+  const totalGems = state.items.filter((i) => i.kind === 'gem').length;
+  const rows = [];
+  if (state.config.needsKey) rows.push([state.hasKey, '🗝️ Gold key']);
+  rows.push([state.coins >= Math.ceil(totalCoins / 2), `🪙 Coins ${state.coins}/${totalCoins}`]);
+  rows.push([state.gems >= totalGems, `💎 Gems ${state.gems}/${totalGems}`]);
+  rows.push([state.mapPercent >= 80, `🗺️ Map ${state.mapPercent}%`]);
+  rows.push([false, `🏮 Flare ×${state.flareCharges} (F)`]);
+  const html = rows.map(([done, label]) =>
+    `<span class="objective${done ? ' done' : ''}">${done ? '✅' : '⬜'} ${label}</span>`).join('');
+  if (html !== state.objectiveHtml) {
+    state.objectiveHtml = html;
+    document.getElementById('objective-row').innerHTML = html;
   }
 }
 
@@ -170,6 +209,8 @@ function loadLevel(index) {
   state.powerUntil = { boots: 0, torch: 0, compass: 0, shield: 0 };
   state.invulnerableUntil = 0;
   state.portalCooldown = false;
+  state.flareCharges = 3;
+  state.flareUntil = 0;
   state.guardClockMs = 0;
   computeParRoute();
   revealAtPlayer();
@@ -269,6 +310,7 @@ function collectItemAtPlayer() {
     item.taken = true;
     const seconds = item.kind === 'compass' ? 18 : item.kind === 'torch' ? 15 : 12;
     state.powerUntil[item.kind] = state.nowMs + seconds * 1000;
+    if (item.kind === 'torch') state.flareCharges = Math.min(5, state.flareCharges + 2);
     sound.playPowerup();
     const labels = { boots: '👟 Speed boots!', torch: '🔦 Torch — map reveals wider!', compass: '🧭 Compass points the way!' };
     showBanner(labels[item.kind]);
@@ -386,6 +428,7 @@ function updateGuards(deltaMs) {
   while (state.guardClockMs >= GUARD_STEP_MS) {
     state.guardClockMs -= GUARD_STEP_MS;
     for (const guard of state.guards) {
+      if (guard.stunnedUntil > state.nowMs) continue;
       advanceGuard(state.maze, guard, state.player, state.maze.rng, state.nowMs);
     }
     checkGuardCatch();
@@ -542,6 +585,7 @@ document.getElementById('btn-levels').addEventListener('click', () => { sound.en
 document.getElementById('btn-pause').addEventListener('click', () => { sound.ensureStarted(); togglePause(); });
 document.getElementById('btn-restart').addEventListener('click', () => { sound.ensureStarted(); restartCurrentRun(); });
 document.getElementById('btn-mute').addEventListener('click', toggleMute);
+document.getElementById('btn-flare').addEventListener('click', () => { sound.ensureStarted(); fireLanternFlare(); });
 
 attachKeyboardControls({
   onDirectionHeld(dir) {
@@ -559,6 +603,7 @@ attachKeyboardControls({
   onPauseToggle: togglePause,
   onRestart: restartCurrentRun,
   onMuteToggle: toggleMute,
+  onFlare: () => { sound.ensureStarted(); fireLanternFlare(); },
 });
 
 boardCanvas.addEventListener('click', (event) => {
@@ -663,6 +708,9 @@ function stageScreenshot(shot) {
     state.elapsedSeconds = 83;
     state.lives = 3;
     state.powerUntil.boots = state.nowMs + 9000;
+    state.flareUntil = state.nowMs + 520;
+    state.flareCharges = 2;
+    if (state.guards[0]) state.guards[0].stunnedUntil = state.nowMs + 3000;
     state.powerUntil.compass = state.nowMs + 12000;
     const path = bfsPath(state.maze, state.player, state.maze.exit);
     state.clickPath = path ? path.slice(0, 7) : [];
@@ -748,6 +796,7 @@ function frame(now) {
   drawTreasureBoard(boardCtx, state, now);
   drawMinimap(minimapCtx, state);
   updateHudElements(hudEls, state);
+  refreshObjectiveTracker();
   requestAnimationFrame(frame);
 }
 
